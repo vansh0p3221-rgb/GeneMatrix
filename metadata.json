@@ -1,0 +1,6 @@
+{
+  "name": "BioGenomix",
+  "description": "NCBI-grade bioinformatics & genomic analysis toolkit for DNA/RNA sequence translation, BLAST, alignments, phylogenetics, and protein modeling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

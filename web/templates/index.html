@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Genomica — NCBI Bioinformatics & Genomic Analysis Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #050505;
+      color: #E0E0E0;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0A0A0A;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #222222;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #C2EF00;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#C2EF00] selection:text-black">
+
+  <!-- Top Header Navigation -->
+  <header class="border-b border-[#222] bg-[#0A0A0A]/90 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-[#C2EF00] flex items-center justify-center text-black font-extrabold text-xl shadow-[0_0_20px_rgba(194,239,0,0.3)]">
+          <i class="fa-solid fa-dna"></i>
+        </div>
+        <div>
+          <span class="text-xs font-bold tracking-[0.25em] text-[#888888] block">BIOINFORMATICS SUITE</span>
+          <h1 class="text-xl font-light text-white tracking-tight">Genomica<span class="font-bold text-[#C2EF00]">.</span></h1>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#121212] border border-[#222] text-[#88D66C]">
+          <span class="w-2 h-2 rounded-full bg-[#C2EF00] animate-pulse"></span>
+          Python 3 & Biopython
+        </span>
+        <a href="https://github.com" target="_blank" class="w-9 h-9 rounded-xl bg-[#121212] border border-[#222] flex items-center justify-center text-gray-300 hover:text-[#C2EF00] hover:border-[#C2EF00] transition">
+          <i class="fa-brands fa-github text-sm"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+    
+    <!-- Top Sequence Input Card -->
+    <section class="bg-[#121212] border border-[#222] rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <span class="text-xs font-bold tracking-wider text-[#666] uppercase block">Sequence Input (FASTA or Raw)</span>
+          <h2 class="text-lg font-semibold text-white">Active DNA Sequence</h2>
+        </div>
+        
+        <!-- Preloaded Samples Dropdown / Chips -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs text-[#888]">Presets:</span>
+          {% for sample in samples %}
+          <button onclick="loadSample('{{ sample.sequence }}', '{{ sample.name }}')" 
+                  class="text-xs px-3 py-1.5 rounded-xl bg-[#1A1A1A] hover:bg-[#252525] border border-[#333] hover:border-[#C2EF00] text-gray-300 transition">
+            {{ sample.name }}
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Code Area Container -->
+      <div class="relative">
+        <textarea id="dnaInput" rows="5" 
+                  class="w-full bg-[#0A0A0A] border border-[#1A1A1A] focus:border-[#C2EF00] rounded-2xl p-4 font-mono text-sm text-[#88D66C] placeholder-gray-600 focus:outline-none transition custom-scrollbar"
+                  placeholder="Paste FASTA header and DNA nucleotides (A, T, G, C)...">TCGCGCGTTTCGGTGATGACGGTGAAAACCTCTGACACATGCAGCTCCCGGAGACGGTCACAGCTTGTCTGTAAGCGGATGCCGGGAGCAGACAAGCCCGTCAGGGCGCGTCAGCGGGTGTTGGCGGGTGTCGGGGCTGGCTTAACTATGCGGCATCAGAGCAGATTGTACTGAGAGTGCACCATATGCGGTGTGAAATACCGCACAGATGCGTAAGGAGAAAATACCGCATCAGGCGCTC</textarea>
+      </div>
+
+      <!-- Actions bar -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="clearSequence()" class="px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#333] hover:bg-[#252525] text-xs font-semibold text-gray-300 transition">
+            Clear
+          </button>
+          <button onclick="copySequence()" class="px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#333] hover:bg-[#252525] text-xs font-semibold text-gray-300 transition">
+            <i class="fa-regular fa-copy mr-1"></i> Copy
+          </button>
+        </div>
+
+        <button onclick="runFullAnalysis()" class="px-6 py-2.5 rounded-xl bg-[#C2EF00] hover:bg-[#b0d800] text-black font-bold text-sm tracking-wider uppercase transition shadow-[0_0_15px_rgba(194,239,0,0.25)] flex items-center gap-2">
+          <i class="fa-solid fa-bolt"></i> Analyze Sequence
+        </button>
+      </div>
+    </section>
+
+    <!-- Quick Twin KPI Metrics -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-[#121212] border border-[#222] rounded-2xl p-4">
+        <span class="text-[10px] font-bold tracking-widest text-[#666] uppercase block">Total Length</span>
+        <div class="mt-1 flex items-baseline gap-1">
+          <span id="statLength" class="text-2xl font-light font-mono text-white">0</span>
+          <span class="text-xs text-[#666]">bp</span>
+        </div>
+      </div>
+
+      <div class="bg-[#121212] border border-[#222] rounded-2xl p-4">
+        <span class="text-[10px] font-bold tracking-widest text-[#666] uppercase block">GC Content</span>
+        <div class="mt-1 flex items-baseline gap-1">
+          <span id="statGC" class="text-2xl font-light font-mono text-[#C2EF00]">0</span>
+          <span class="text-xs text-[#666]">%</span>
+        </div>
+      </div>
+
+      <div class="bg-[#121212] border border-[#222] rounded-2xl p-4">
+        <span class="text-[10px] font-bold tracking-widest text-[#666] uppercase block">Melting Temp (Tm)</span>
+        <div class="mt-1 flex items-baseline gap-1">
+          <span id="statTm" class="text-2xl font-light font-mono text-white">0</span>
+          <span class="text-xs text-[#666]">°C</span>
+        </div>
+      </div>
+
+      <div class="bg-[#121212] border border-[#222] rounded-2xl p-4">
+        <span class="text-[10px] font-bold tracking-widest text-[#666] uppercase block">Molecular Weight</span>
+        <div class="mt-1 flex items-baseline gap-1">
+          <span id="statMW" class="text-2xl font-light font-mono text-white">0</span>
+          <span class="text-xs text-[#666]">kDa</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Bioinformatics Modules Tabs -->
+    <div class="bg-[#121212] border border-[#222] rounded-3xl p-6">
+      
+      <!-- Tab Header Navigation -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-4 border-b border-[#222] custom-scrollbar">
+        <button onclick="switchTab('stats')" id="tab-btn-stats" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#C2EF00] text-black transition">
+          <i class="fa-solid fa-chart-pie mr-1"></i> Composition & Skew
+        </button>
+        <button onclick="switchTab('transcription')" id="tab-btn-transcription" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#1A1A1A] text-gray-400 hover:text-white transition">
+          <i class="fa-solid fa-arrow-right-arrow-left mr-1"></i> RNA & 6-Frames
+        </button>
+        <button onclick="switchTab('protein')" id="tab-btn-protein" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#1A1A1A] text-gray-400 hover:text-white transition">
+          <i class="fa-solid fa-cube mr-1"></i> 3D Structure & Hydropathy
+        </button>
+        <button onclick="switchTab('align')" id="tab-btn-align" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#1A1A1A] text-gray-400 hover:text-white transition">
+          <i class="fa-solid fa-arrows-split-up-and-left mr-1"></i> Pairwise Alignment
+        </button>
+        <button onclick="switchTab('blast')" id="tab-btn-blast" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#1A1A1A] text-gray-400 hover:text-white transition">
+          <i class="fa-solid fa-magnifying-glass mr-1"></i> NCBI BLAST Search
+        </button>
+        <button onclick="switchTab('restriction')" id="tab-btn-restriction" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#1A1A1A] text-gray-400 hover:text-white transition">
+          <i class="fa-solid fa-scissors mr-1"></i> Restriction & Gel
+        </button>
+        <button onclick="switchTab('primers')" id="tab-btn-primers" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#1A1A1A] text-gray-400 hover:text-white transition">
+          <i class="fa-solid fa-filter mr-1"></i> PCR Primers
+        </button>
+      </div>
+
+      <!-- Tab 1: Composition & Skew -->
+      <div id="tab-stats" class="tab-content pt-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-5 flex flex-col items-center justify-center">
+            <h3 class="text-xs font-bold tracking-widest text-[#888] uppercase mb-4">Nucleotide Ratio</h3>
+            <div class="w-48 h-48 relative">
+              <canvas id="donutChart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-[#0A0A0A] border border-[#222] rounded-xl p-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#FF5252]"></span>
+                  <span class="text-xs text-gray-400">Adenine (A)</span>
+                </div>
+                <div class="mt-2 text-lg font-mono font-bold text-white"><span id="cntA">0</span> <span class="text-xs text-[#666]">(<span id="pctA">0</span>%)</span></div>
+              </div>
+              <div class="bg-[#0A0A0A] border border-[#222] rounded-xl p-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#C2EF00]"></span>
+                  <span class="text-xs text-gray-400">Thymine (T)</span>
+                </div>
+                <div class="mt-2 text-lg font-mono font-bold text-white"><span id="cntT">0</span> <span class="text-xs text-[#666]">(<span id="pctT">0</span>%)</span></div>
+              </div>
+              <div class="bg-[#0A0A0A] border border-[#222] rounded-xl p-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#FFB300]"></span>
+                  <span class="text-xs text-gray-400">Guanine (G)</span>
+                </div>
+                <div class="mt-2 text-lg font-mono font-bold text-white"><span id="cntG">0</span> <span class="text-xs text-[#666]">(<span id="pctG">0</span>%)</span></div>
+              </div>
+              <div class="bg-[#0A0A0A] border border-[#222] rounded-xl p-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#448AFF]"></span>
+                  <span class="text-xs text-gray-400">Cytosine (C)</span>
+                </div>
+                <div class="mt-2 text-lg font-mono font-bold text-white"><span id="cntC">0</span> <span class="text-xs text-[#666]">(<span id="pctC">0</span>%)</span></div>
+              </div>
+            </div>
+
+            <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4">
+              <h4 class="text-xs font-bold tracking-wider text-[#666] uppercase mb-2">Thermodynamic & Genomic Skew Profile</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
+                <div><span class="text-gray-500 block">GC Skew:</span> <span id="valGcSkew" class="text-[#C2EF00] font-bold">0.0</span></div>
+                <div><span class="text-gray-500 block">AT Skew:</span> <span id="valAtSkew" class="text-white font-bold">0.0</span></div>
+                <div><span class="text-gray-500 block">Purines (A+G):</span> <span id="valPurines" class="text-white font-bold">0%</span></div>
+                <div><span class="text-gray-500 block">Pyrimidines (C+T):</span> <span id="valPyrimidines" class="text-white font-bold">0%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: RNA & 6-Frames -->
+      <div id="tab-transcription" class="tab-content hidden pt-6 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4">
+            <span class="text-xs font-bold text-[#888] uppercase block mb-1">Transcribed mRNA (5' -> 3')</span>
+            <div id="mrnaOutput" class="font-mono text-xs text-[#88D66C] break-all bg-[#050505] p-3 rounded-xl max-h-32 overflow-y-auto custom-scrollbar"></div>
+          </div>
+          <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4">
+            <span class="text-xs font-bold text-[#888] uppercase block mb-1">Reverse Complement (5' -> 3')</span>
+            <div id="revCompOutput" class="font-mono text-xs text-gray-300 break-all bg-[#050505] p-3 rounded-xl max-h-32 overflow-y-auto custom-scrollbar"></div>
+          </div>
+        </div>
+
+        <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4">
+          <h4 class="text-xs font-bold tracking-wider text-[#666] uppercase mb-3">6-Frame Translation & Open Reading Frames (ORFs)</h4>
+          <div id="framesContainer" class="space-y-2 text-xs font-mono"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 3D Protein & Hydropathy -->
+      <div id="tab-protein" class="tab-content hidden pt-6 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4 flex flex-col items-center">
+            <div class="w-full flex justify-between items-center mb-3">
+              <span class="text-xs font-bold text-[#888] uppercase">3D Protein Backbone Ribbon</span>
+              <span class="text-[10px] text-[#666]">Interactive Canvas</span>
+            </div>
+            <canvas id="proteinCanvas" width="450" height="280" class="rounded-xl border border-[#1A1A1A] bg-[#050505] cursor-grab"></canvas>
+          </div>
+
+          <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4">
+            <div class="w-full flex justify-between items-center mb-3">
+              <span class="text-xs font-bold text-[#888] uppercase">Kyte-Doolittle Hydropathy Profile</span>
+              <span class="text-[10px] text-[#666]">Window: 9 aa</span>
+            </div>
+            <div class="h-64">
+              <canvas id="hydropathyChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Pairwise Alignment -->
+      <div id="tab-align" class="tab-content hidden pt-6 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-[#888] uppercase block mb-1">Sequence 1</label>
+            <textarea id="alignSeq1" rows="3" class="w-full bg-[#0A0A0A] border border-[#1A1A1A] rounded-xl p-3 font-mono text-xs text-[#88D66C]"></textarea>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-[#888] uppercase block mb-1">Sequence 2</label>
+            <textarea id="alignSeq2" rows="3" class="w-full bg-[#0A0A0A] border border-[#1A1A1A] rounded-xl p-3 font-mono text-xs text-cyan-400">ATGGTGCACCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGCTGCTGGTGGTCTACCCTTGGACCCAGAGGTTCTTTGAGTCCTTTGGGGATCTGTCCACTCCTGATGCTGTTATGGGCAACCCTAAGGTGAAGGCTCATGGCAAGAAAGTGCTCGGTGCCTTTAGTGATGGCCTGGCTCACCTGGAC</textarea>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <button onclick="runAlignment('global')" class="px-4 py-2 rounded-xl bg-[#C2EF00] text-black font-bold text-xs uppercase">Needleman-Wunsch (Global)</button>
+          <button onclick="runAlignment('local')" class="px-4 py-2 rounded-xl bg-[#1A1A1A] border border-[#333] hover:border-[#C2EF00] text-white font-bold text-xs uppercase">Smith-Waterman (Local)</button>
+        </div>
+        <div id="alignmentResult" class="hidden bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4 font-mono text-xs overflow-x-auto custom-scrollbar"></div>
+      </div>
+
+      <!-- Tab 5: BLAST Search -->
+      <div id="tab-blast" class="tab-content hidden pt-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold tracking-widest text-[#888] uppercase">NCBI BLASTn Database Query</h3>
+          <button onclick="runBlast()" class="px-4 py-2 rounded-xl bg-[#C2EF00] text-black font-bold text-xs uppercase">Execute BLAST Search</button>
+        </div>
+        <div id="blastResultsContainer" class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4 overflow-x-auto custom-scrollbar">
+          <p class="text-xs text-gray-500">Click "Execute BLAST Search" to match against GenBank database.</p>
+        </div>
+      </div>
+
+      <!-- Tab 6: Restriction Digest -->
+      <div id="tab-restriction" class="tab-content hidden pt-6 space-y-4">
+        <div class="flex items-center gap-3">
+          <select id="enzymeSelect" class="bg-[#0A0A0A] border border-[#333] rounded-xl px-4 py-2 text-xs text-white">
+            <option value="EcoRI">EcoRI (G^AATTC)</option>
+            <option value="BamHI">BamHI (G^GATCC)</option>
+            <option value="HindIII">HindIII (A^AGCTT)</option>
+            <option value="NotI">NotI (GC^GGCCGC)</option>
+            <option value="XhoI">XhoI (C^TCGAG)</option>
+            <option value="EcoRV">EcoRV (GAT^ATC)</option>
+            <option value="PstI">PstI (CTGCA^G)</option>
+          </select>
+          <button onclick="runDigest()" class="px-4 py-2 rounded-xl bg-[#C2EF00] text-black font-bold text-xs uppercase">Simulate Digest & Gel</button>
+        </div>
+        <div id="digestResults" class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4 font-mono text-xs space-y-2"></div>
+      </div>
+
+      <!-- Tab 7: PCR Primers -->
+      <div id="tab-primers" class="tab-content hidden pt-6 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold tracking-widest text-[#888] uppercase">PCR Forward & Reverse Primer Design</h3>
+          <button onclick="runPrimers()" class="px-4 py-2 rounded-xl bg-[#C2EF00] text-black font-bold text-xs uppercase">Generate Primer Pair</button>
+        </div>
+        <div id="primerResults" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#222] bg-[#0A0A0A] py-6 text-center text-xs text-[#666]">
+    <div class="max-w-7xl mx-auto px-4">
+      Genomica — High-throughput Bioinformatics & Genomic Analysis Suite | Powered by Python, Biopython & Flask
+    </div>
+  </footer>
+
+  <!-- Script Logic -->
+  <script>
+    let donutChartInstance = null;
+    let hydropathyChartInstance = null;
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('bg-[#C2EF00]', 'text-black');
+        el.classList.add('bg-[#1A1A1A]', 'text-gray-400');
+      });
+
+      const activeContent = document.getElementById('tab-' + tabId);
+      const activeBtn = document.getElementById('tab-btn-' + tabId);
+      if (activeContent) activeContent.classList.remove('hidden');
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-[#1A1A1A]', 'text-gray-400');
+        activeBtn.classList.add('bg-[#C2EF00]', 'text-black');
+      }
+    }
+
+    function loadSample(seq, name) {
+      document.getElementById('dnaInput').value = seq;
+      runFullAnalysis();
+    }
+
+    function clearSequence() {
+      document.getElementById('dnaInput').value = '';
+    }
+
+    function copySequence() {
+      const seq = document.getElementById('dnaInput').value;
+      navigator.clipboard.writeText(seq);
+      alert('Sequence copied to clipboard!');
+    }
+
+    async function runFullAnalysis() {
+      const seq = document.getElementById('dnaInput').value;
+      if (!seq.trim()) return;
+
+      // 1. Analyze Stats
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sequence: seq })
+        });
+        const data = await res.json();
+        
+        document.getElementById('statLength').innerText = data.length.toLocaleString();
+        document.getElementById('statGC').innerText = data.gc_pct;
+        document.getElementById('statTm').innerText = data.tm;
+        document.getElementById('statMW').innerText = (data.mw / 1000).toFixed(1);
+
+        document.getElementById('cntA').innerText = data.a_cnt;
+        document.getElementById('pctA').innerText = data.a_pct;
+        document.getElementById('cntT').innerText = data.t_cnt;
+        document.getElementById('pctT').innerText = data.t_pct;
+        document.getElementById('cntG').innerText = data.g_cnt;
+        document.getElementById('pctG').innerText = data.g_pct;
+        document.getElementById('cntC').innerText = data.c_cnt;
+        document.getElementById('pctC').innerText = data.c_pct;
+
+        document.getElementById('valGcSkew').innerText = data.gc_skew;
+        document.getElementById('valAtSkew').innerText = data.at_skew;
+        document.getElementById('valPurines').innerText = ((data.a_pct + data.g_pct)).toFixed(1) + '%';
+        document.getElementById('valPyrimidines').innerText = ((data.c_pct + data.t_pct)).toFixed(1) + '%';
+
+        updateDonutChart(data.a_cnt, data.t_cnt, data.g_cnt, data.c_cnt);
+      } catch (err) {
+        console.error(err);
+      }
+
+      // 2. Transcribe & 6-Frames
+      try {
+        const res = await fetch('/api/transcribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sequence: seq })
+        });
+        const data = await res.json();
+        document.getElementById('mrnaOutput').innerText = data.mrna;
+        document.getElementById('revCompOutput').innerText = data.reverse_complement;
+
+        let framesHtml = '';
+        for (const [frame, pep] of Object.entries(data.frames)) {
+          framesHtml += `<div class="p-2 bg-[#050505] rounded-lg"><span class="text-[#C2EF00] font-bold mr-2">Frame ${frame}:</span> ${pep || '<i class="text-gray-600">No peptide</i>'}</div>`;
+        }
+        document.getElementById('framesContainer').innerHTML = framesHtml;
+      } catch (err) {
+        console.error(err);
+      }
+
+      // 3. Protein Analysis & 3D
+      try {
+        const res = await fetch('/api/protein', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sequence: seq })
+        });
+        const data = await res.json();
+        render3DProtein(data.coords_3d || []);
+        renderHydropathyChart(data.hydropathy || []);
+      } catch (err) {
+        console.error(err);
+      }
+
+      document.getElementById('alignSeq1').value = seq;
+    }
+
+    function updateDonutChart(a, t, g, c) {
+      const ctx = document.getElementById('donutChart').getContext('2d');
+      if (donutChartInstance) donutChartInstance.destroy();
+
+      donutChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Adenine (A)', 'Thymine (T)', 'Guanine (G)', 'Cytosine (C)'],
+          datasets: [{
+            data: [a, t, g, c],
+            backgroundColor: ['#FF5252', '#C2EF00', '#FFB300', '#448AFF'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          cutout: '75%'
+        }
+      });
+    }
+
+    function renderHydropathyChart(points) {
+      const ctx = document.getElementById('hydropathyChart').getContext('2d');
+      if (hydropathyChartInstance) hydropathyChartInstance.destroy();
+
+      hydropathyChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: points.map(p => p.index),
+          datasets: [{
+            label: 'Score',
+            data: points.map(p => p.score),
+            borderColor: '#C2EF00',
+            backgroundColor: 'rgba(194, 239, 0, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { color: '#222' }, ticks: { color: '#666', font: { size: 10 } } },
+            y: { grid: { color: '#222' }, ticks: { color: '#666', font: { size: 10 } } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function render3DProtein(coords) {
+      const canvas = document.getElementById('proteinCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!coords || coords.length === 0) return;
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p1 = coords[i];
+        const p2 = coords[i + 1];
+
+        ctx.strokeStyle = p1.color || '#C2EF00';
+        ctx.beginPath();
+        ctx.moveTo(cx + p1.x * 2.5, cy + p1.y * 1.5);
+        ctx.lineTo(cx + p2.x * 2.5, cy + p2.y * 1.5);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(cx + p1.x * 2.5, cy + p1.y * 1.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    async function runAlignment(mode) {
+      const seq1 = document.getElementById('alignSeq1').value;
+      const seq2 = document.getElementById('alignSeq2').value;
+      const res = await fetch('/api/align', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seq1, seq2, mode })
+      });
+      const data = await res.json();
+      const div = document.getElementById('alignmentResult');
+      div.classList.remove('hidden');
+      div.innerHTML = `
+        <div class="text-[#C2EF00] font-bold mb-2">Algorithm: ${mode.toUpperCase()} | Score: ${data.score} | Identity: ${data.identity_pct}% (${data.matches} matches, ${data.gaps} gaps)</div>
+        <div class="text-gray-300">Seq 1: ${data.seq1_aligned}</div>
+        <div class="text-[#C2EF00]">${data.match_line}</div>
+        <div class="text-cyan-400">Seq 2: ${data.seq2_aligned}</div>
+      `;
+    }
+
+    async function runBlast() {
+      const seq = document.getElementById('dnaInput').value;
+      const res = await fetch('/api/blast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sequence: seq })
+      });
+      const data = await res.json();
+      let html = `<table class="w-full text-left text-xs font-mono">
+        <thead><tr class="text-[#666] border-b border-[#222]">
+          <th class="pb-2">Accession</th><th class="pb-2">Description</th><th class="pb-2">Score</th><th class="pb-2">E-value</th><th class="pb-2">Identity</th>
+        </tr></thead><tbody>`;
+      data.hits.forEach(h => {
+        html += `<tr class="border-b border-[#1A1A1A] hover:bg-[#151515]">
+          <td class="py-2 text-[#C2EF00] font-bold">${h.accession}</td>
+          <td class="py-2 text-white">${h.title}</td>
+          <td class="py-2 text-gray-300">${h.score}</td>
+          <td class="py-2 text-yellow-400">${h.evalue}</td>
+          <td class="py-2 text-green-400">${h.identity_pct}%</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      document.getElementById('blastResultsContainer').innerHTML = html;
+    }
+
+    async function runDigest() {
+      const seq = document.getElementById('dnaInput').value;
+      const enzyme = document.getElementById('enzymeSelect').value;
+      const res = await fetch('/api/restriction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sequence: seq, enzyme })
+      });
+      const data = await res.json();
+      document.getElementById('digestResults').innerHTML = `
+        <div><span class="text-[#C2EF00] font-bold">Enzyme:</span> ${data.enzyme} | <span class="text-[#C2EF00] font-bold">Total Cuts:</span> ${data.cut_count}</div>
+        <div><span class="text-gray-400">Cut Sites:</span> [${data.cut_sites.join(', ')}] bp</div>
+        <div><span class="text-gray-400">Resulting Fragments:</span> ${data.fragment_sizes.map(s => s + 'bp').join(', ')}</div>
+      `;
+    }
+
+    async function runPrimers() {
+      const seq = document.getElementById('dnaInput').value;
+      const res = await fetch('/api/primers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sequence: seq })
+      });
+      const data = await res.json();
+      document.getElementById('primerResults').innerHTML = `
+        <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4 font-mono text-xs">
+          <span class="text-[#C2EF00] font-bold block mb-1">Forward Primer (5' -> 3')</span>
+          <div class="text-white break-all mb-2">${data.forward_primer.seq}</div>
+          <div class="text-gray-400">Length: ${data.forward_primer.len} bp | GC: ${data.forward_primer.gc_pct}% | Tm: ${data.forward_primer.tm}°C</div>
+        </div>
+        <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded-2xl p-4 font-mono text-xs">
+          <span class="text-cyan-400 font-bold block mb-1">Reverse Primer (5' -> 3')</span>
+          <div class="text-white break-all mb-2">${data.reverse_primer.seq}</div>
+          <div class="text-gray-400">Length: ${data.reverse_primer.len} bp | GC: ${data.reverse_primer.gc_pct}% | Tm: ${data.reverse_primer.tm}°C</div>
+        </div>
+      `;
+    }
+
+    window.onload = () => {
+      runFullAnalysis();
+    };
+  </script>
+</body>
+</html>
